@@ -23,7 +23,7 @@ install() {
         key_prefix=dracut_
     fi
     local found_host_key=no
-    for key_type in dsa ecdsa ed25519 rsa; do
+    for key_type in dsa ecdsa ed25519 mldsa44_ed25519 rsa; do
         ssh_host_key=/etc/ssh/"$key_prefix"ssh_host_"$key_type"_key
         if [ -f "$ssh_host_key" ]; then
             inst_simple "$ssh_host_key".pub /etc/ssh/ssh_host_"$key_type"_key.pub
