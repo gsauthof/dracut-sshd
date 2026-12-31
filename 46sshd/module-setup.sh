@@ -78,6 +78,28 @@ install() {
     inst_simple "${moddir}/sshd.service" "$systemdsystemunitdir/sshd.service"
     if [ -e /etc/dracut-sshd/sshd_config ]; then
         sshd_config=/etc/dracut-sshd/sshd_config
+        # Add certificates configured with the HostCertificate keyword
+        # Note: users should avoid configuring keys using HostKey,
+        #       "dracut_" keys are renamed inside the initrd
+        local key value
+        while read -r key value || [ -n "$key" ]; do
+            [[ $key == \#* ]] && continue
+            [[ $key ]] || continue
+            # Keywords are case-insensitive
+            if [[ "$key" =~ ^[Hh][Oo][Ss][Tt][Cc][Ee][Rr][Tt][Ii][Ff][Ii][Cc][Aa][Tt][Ee]$ ]]; then
+                # If the value is surrounded by double quotes, remove them
+                # (using hex scaping instead of " to avoid breaking syntax highlighting)
+                if [[ "$value" == $'\x22'*$'\x22' ]]; then
+                    value="${value#$'\x22'}"
+                    value="${value%$'\x22'}"
+                fi
+                if [[ ! -f "$value" ]]; then
+                    derror "HostCertificate configured in $sshd_config not found: $value"
+                    return 1
+                fi
+                inst_simple "$value"
+            fi
+        done < "$sshd_config"
     else
         sshd_config="${moddir}/sshd_config"
     fi
